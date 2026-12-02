@@ -2,18 +2,20 @@
 
 ## Estado da spec
 
-- **Versão:** 1.0
+- **Versão:** 1.1
 - **Baseline:** busca de cidade e clima atual
-- **Última decisão:** previsões futuras permanecem fora do escopo desta versão
+- **Última decisão:** acrescentar previsão diária de 7 dias; previsão horária permanece fora de escopo
 
 ## Escopo
 
-Aplicação web estática para buscar cidades e consultar o clima atual usando a
-Open-Meteo, sem autenticação.
+Aplicação web estática para buscar cidades, consultar o clima atual e a
+previsão diária dos próximos 7 dias usando a Open-Meteo, sem autenticação.
 
 ## Fora de escopo
 
-- Previsão diária ou horária.
+- Previsão horária.
+- Previsão além dos 7 dias.
+- Sensação térmica, vento e umidade na previsão diária.
 - Geolocalização automática.
 - Histórico persistido e cidades favoritas.
 - Notificações e múltiplos idiomas.
@@ -49,12 +51,26 @@ Open-Meteo, sem autenticação.
 - **CA4.2:** O código WMO 95 representa "Tempestade".
 - **CA4.3:** Um código desconhecido representa "Condição desconhecida".
 
+### F5: Previsão diária de 7 dias
+
+A sequência começa em hoje e inclui hoje e os seis dias seguintes. Cada
+entrada corresponde a um dia e contém data, condição climática, temperatura
+máxima e temperatura mínima.
+
+- **CA5.1:** DADO uma localização selecionada, QUANDO o clima for carregado, ENTÃO exatamente 7 entradas de dias são apresentadas.
+- **CA5.2:** DADO um dia da previsão, QUANDO ele for apresentado, ENTÃO suas temperaturas máxima e mínima são exibidas em Celsius.
+- **CA5.3:** DADO um dia da previsão, QUANDO ele for apresentado, ENTÃO sua condição climática possui a descrição definida em F4 para o código WMO e representação visual.
+- **CA5.4:** DADO um dia da previsão, QUANDO ele for apresentado, ENTÃO sua data é exibida no formato dia da semana e dia/mês (ex.: "seg, 2/12"), e as sete datas são distintas e em ordem cronológica crescente.
+- **CA5.5:** DADO uma consulta de previsão em andamento, ENTÃO um estado de carregamento é apresentado na região de previsão.
+- **CA5.6:** DADO uma falha na consulta de previsão, ENTÃO uma mensagem de erro é apresentada na região de previsão, e o clima atual continua visível.
+
 ## Contrato observável
 
 - Campo de busca: `searchbox` com nome acessível "Nome da cidade".
 - Ação de busca: botão "Buscar", desabilitado quando o campo está vazio.
 - Resultado: botão com nome acessível "Selecionar {cidade}, {país}".
 - Clima atual: região com nome acessível "Clima atual para {cidade}".
+- Previsão diária: região com nome acessível "Previsão de 7 dias para {cidade}", contendo exatamente sete entradas, uma por dia.
 - Erros: elementos com `role="alert"`.
 
 ## Histórico
@@ -62,3 +78,4 @@ Open-Meteo, sem autenticação.
 | Versão | Mudança | Critérios |
 |---|---|---|
 | 1.0 | Baseline de busca e clima atual | CA1.1–CA4.3 |
+| 1.1 | Previsão diária dos próximos 7 dias | CA5.1–CA5.6 |
