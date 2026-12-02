@@ -78,7 +78,7 @@ representam o mesmo dia.
 
 | Decisão | Escolha | Alternativa descartada | Motivo |
 |---|---|---|---|
-| Modelo Diário | Estender `WeatherData` com `daily` (arrays por índice), preenchido pela chamada de previsão | Criar uma segunda árvore de estado | Mantém um único contrato de dados; o isolamento de falha fica no estado assíncrono do hook |
+| Modelo Diário | `DailyForecast` (arrays por índice) retornado por `fetchForecast`; `WeatherData` mantém apenas `location` e `current` | Estender `WeatherData` com `daily` preenchido por chamada combinada | A previsão vem de outra chamada; o isolamento de falha fica no estado assíncrono do hook |
 | Falha isolada | Duas chamadas com estados independentes | Uma chamada com falha conjunta | Cumpre CA5.6: o clima atual continua visível quando só a previsão falha |
 | Período | `forecast_days=7` | Cortar um retorno maior na UI | O contrato é aplicado na fronteira externa |
 | Campos | Solicitar apenas máxima, mínima e `weather_code` | Solicitar todos os campos diários | Evita dados sem requisito |
@@ -94,6 +94,19 @@ representam o mesmo dia.
 | CA5.4 | Prova que `time` gera datas distintas em ordem crescente | Prova data em "dia da semana e dia/mês" por entrada | Prova datas na jornada |
 | CA5.5 | Prova estado de carregamento separado do clima atual | Prova carregamento na região de previsão | Prova carregamento da previsão na jornada |
 | CA5.6 | Prova falha isolada da previsão no hook | Prova `role="alert"` na região de previsão com clima atual visível | Prova falha simulada por rota interceptada |
+
+### Fiação de estado e apresentação (replanejamento após Step 7 vermelho)
+
+O E2E de F5 falhou porque nenhuma camada até a tela recebe a previsão. A
+correção é explícita e fica nesta ordem:
+
+| Camada | Responsabilidade |
+|---|---|
+| `useWeather` | Estados `weatherState` (clima atual) e `forecastState` (`AsyncState<DailyForecast>`), disparados em `selectLocation` por chamadas independentes |
+| `App.tsx` | Passa `weatherState.data` e `forecastState` ao `WeatherCard`; continua renderizando o clima atual mesmo com erro ou carregamento da previsão |
+| `WeatherCard` | Recebe a previsão como prop opcional; mostra carregamento (CA5.5) e `role="alert"` (CA5.6) dentro da região de previsão |
+
+Sem `daily` em `WeatherData`, a prop de previsão é a fonte da região F5.
 
 A cobertura de F2 permanece nos testes existentes de serviço, componente e
 E2E para detectar regressão do clima atual.
