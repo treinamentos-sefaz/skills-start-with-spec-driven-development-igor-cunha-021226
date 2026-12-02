@@ -65,8 +65,9 @@ primeiro este plano e coordena os deltas derivados antes de nova implementação
 | Superfície | Impacto mínimo |
 |---|---|
 | `WeatherData` | Acrescentar `daily` com arrays de data, máxima, mínima e código WMO |
-| Open-Meteo Forecast | Solicitar `daily=temperature_2m_max,temperature_2m_min,weather_code`, `timezone=auto` e `forecast_days=7` |
+| Open-Meteo Forecast | Chamada de previsão separada da chamada de clima atual, solicitando `daily=temperature_2m_max,temperature_2m_min,weather_code`, `timezone=auto` e `forecast_days=7` |
 | `WeatherCard` | Preservar a região de clima atual e acrescentar uma região acessível com sete entradas diárias |
+| `useWeather` | Manter estados assíncronos separados para clima atual e previsão, para que a falha da previsão não oculte o clima atual (CA5.6) |
 | Testes | Usar fixtures com valores distintos e provar serviço, componente e jornada E2E |
 
 Os arrays de `daily` são relacionados pelo mesmo índice: `time[i]`,
@@ -77,7 +78,8 @@ representam o mesmo dia.
 
 | Decisão | Escolha | Alternativa descartada | Motivo |
 |---|---|---|---|
-| Modelo Diário | Estender `WeatherData` com os arrays retornados pela API | Criar uma segunda árvore de estado | Mantém clima atual e previsão na mesma resposta |
+| Modelo Diário | Estender `WeatherData` com `daily` (arrays por índice), preenchido pela chamada de previsão | Criar uma segunda árvore de estado | Mantém um único contrato de dados; o isolamento de falha fica no estado assíncrono do hook |
+| Falha isolada | Duas chamadas com estados independentes | Uma chamada com falha conjunta | Cumpre CA5.6: o clima atual continua visível quando só a previsão falha |
 | Período | `forecast_days=7` | Cortar um retorno maior na UI | O contrato é aplicado na fronteira externa |
 | Campos | Solicitar apenas máxima, mínima e `weather_code` | Solicitar todos os campos diários | Evita dados sem requisito |
 | Apresentação | Estender `WeatherCard` | Criar outro fluxo de seleção | Preserva a jornada existente |
@@ -89,6 +91,9 @@ representam o mesmo dia.
 | CA5.1 | Prova `forecast_days=7` e sete datas retornadas | Prova exatamente sete entradas | Prova sete entradas após busca e seleção |
 | CA5.2 | Prova os arrays `temperature_2m_max` e `temperature_2m_min` | Prova máxima e mínima associadas a cada dia | Prova máxima e mínima na jornada |
 | CA5.3 | Prova o array `weather_code` | Prova descrição e representação WMO por dia | Prova a condição na jornada |
+| CA5.4 | Prova que `time` gera datas distintas em ordem crescente | Prova data em "dia da semana e dia/mês" por entrada | Prova datas na jornada |
+| CA5.5 | Prova estado de carregamento separado do clima atual | Prova carregamento na região de previsão | Prova carregamento da previsão na jornada |
+| CA5.6 | Prova falha isolada da previsão no hook | Prova `role="alert"` na região de previsão com clima atual visível | Prova falha simulada por rota interceptada |
 
 A cobertura de F2 permanece nos testes existentes de serviço, componente e
 E2E para detectar regressão do clima atual.
